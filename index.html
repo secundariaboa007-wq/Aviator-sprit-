@@ -1,0 +1,771 @@
+Aqui está o jogo ajustado com os botões mais acima, sem cortar a tela e mantendo toda a jogabilidade fluida.
+
+```html
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Aviator Sprite - Botões Ajustados</title>
+    <style>
+        * {
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            background: radial-gradient(circle at center, #0a0f1e 0%, #03060c 100%);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-family: 'Segoe UI', 'Poppins', 'Arial', sans-serif;
+            touch-action: none;
+            overflow: hidden;
+            position: fixed;
+            width: 100%;
+            height: 100%;
+        }
+
+        /* Container principal com melhor spacing */
+        .game-wrapper {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            padding: 12px 0 8px 0;
+        }
+
+        .game-container {
+            position: relative;
+            border-radius: 28px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.5), 0 0 0 2px rgba(0, 255, 255, 0.2), 0 0 0 5px rgba(0, 0, 0, 0.3);
+            background: #000;
+        }
+
+        canvas {
+            display: block;
+            margin: 0 auto;
+            cursor: none;
+            border-radius: 24px;
+            background: #010a12;
+            box-shadow: inset 0 0 30px rgba(0, 255, 255, 0.1);
+            touch-action: none;
+        }
+
+        /* Painel de botões reposicionado - MAIS ACIMA e com padding menor */
+        .control-panel {
+            margin-top: 12px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 28px;
+            background: rgba(0, 0, 0, 0.7);
+            backdrop-filter: blur(16px);
+            padding: 8px 24px;
+            border-radius: 70px;
+            border: 1px solid rgba(0, 255, 255, 0.35);
+            box-shadow: 0 8px 20px rgba(0,0,0,0.4);
+        }
+
+        .dpad {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .dpad-row {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+        }
+
+        .ctrl-btn {
+            background: linear-gradient(145deg, #1a2a3a, #0e1a24);
+            border: none;
+            width: 58px;
+            height: 58px;
+            border-radius: 50px;
+            font-size: 28px;
+            font-weight: bold;
+            color: #0ff;
+            cursor: pointer;
+            box-shadow: 0 5px 0 #001122;
+            transition: all 0.04s linear;
+            touch-action: manipulation;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: monospace;
+            backdrop-filter: blur(4px);
+            border: 1px solid rgba(0, 255, 255, 0.4);
+        }
+
+        .ctrl-btn:active {
+            transform: translateY(3px);
+            box-shadow: 0 2px 0 #001122;
+            background: linear-gradient(145deg, #0f1f2f, #081018);
+        }
+
+        .shoot-btn {
+            background: linear-gradient(145deg, #d43f1f, #a02a0a);
+            box-shadow: 0 5px 0 #5a1500;
+            color: #ffdd99;
+            font-size: 26px;
+            width: 75px;
+            height: 75px;
+            border: 1px solid #ff8844;
+        }
+
+        .shoot-btn:active {
+            transform: translateY(3px);
+            box-shadow: 0 2px 0 #5a1500;
+        }
+
+        /* Responsivo - tablets e celulares menores */
+        @media (max-width: 600px) {
+            .ctrl-btn {
+                width: 52px;
+                height: 52px;
+                font-size: 26px;
+            }
+            .shoot-btn {
+                width: 68px;
+                height: 68px;
+                font-size: 24px;
+            }
+            .control-panel {
+                gap: 20px;
+                padding: 6px 18px;
+                margin-top: 10px;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .ctrl-btn {
+                width: 48px;
+                height: 48px;
+                font-size: 24px;
+            }
+            .shoot-btn {
+                width: 62px;
+                height: 62px;
+                font-size: 22px;
+            }
+            .control-panel {
+                gap: 16px;
+                padding: 5px 16px;
+                margin-top: 8px;
+            }
+        }
+
+        /* Menu overlay */
+        .menu-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(ellipse at center, #0b1120 0%, #020408 100%);
+            backdrop-filter: blur(4px);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+        }
+
+        .menu-card {
+            background: rgba(10, 20, 30, 0.85);
+            backdrop-filter: blur(12px);
+            border-radius: 56px;
+            padding: 28px 42px;
+            text-align: center;
+            border: 1px solid rgba(0, 255, 255, 0.4);
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.6), 0 0 30px rgba(0, 200, 255, 0.2);
+            animation: fadeInUp 0.6s cubic-bezier(0.2, 0.9, 0.4, 1.1);
+        }
+
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(40px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .menu-card h1 {
+            font-size: 2.8rem;
+            margin: 0 0 8px 0;
+            background: linear-gradient(135deg, #fff, #0ff, #3cc);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            text-shadow: 0 0 15px cyan;
+        }
+
+        .subtitle {
+            color: #aaf0ff;
+            margin-bottom: 28px;
+            font-weight: 500;
+        }
+
+        button.menu-btn {
+            background: linear-gradient(90deg, #00a6c4, #0088aa);
+            border: none;
+            padding: 12px 32px;
+            margin: 10px;
+            font-size: 1.2rem;
+            font-weight: bold;
+            border-radius: 60px;
+            color: white;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            box-shadow: 0 5px 0 #004455;
+        }
+
+        .stop-btn {
+            position: fixed;
+            top: 16px;
+            right: 16px;
+            background: rgba(0, 0, 0, 0.75);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 80, 80, 0.6);
+            color: #ff8888;
+            padding: 8px 18px;
+            border-radius: 40px;
+            font-weight: bold;
+            z-index: 200;
+            cursor: pointer;
+            font-size: 0.9rem;
+            font-family: inherit;
+        }
+
+        .controls-hint {
+            font-size: 0.7rem;
+            color: #88aacc;
+            margin-top: 16px;
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+
+<div id="menuOverlay" class="menu-overlay">
+    <div class="menu-card">
+        <h1>✈️ AVIATOR SPRITE</h1>
+        <div class="subtitle">BOTÕES REPOSICIONADOS | TOUCH + TECLADO</div>
+        <button class="menu-btn" id="startGameBtn">🚀 INICIAR JOGO</button>
+        <div class="controls-hint">🎮 Botões na tela ▲ ▼ ◀ ▶ | Clique/Toque para atirar</div>
+    </div>
+</div>
+
+<button id="stopGameBtn" class="stop-btn" style="display: none;">⏹️ PARAR</button>
+
+<div class="game-wrapper">
+    <div class="game-container">
+        <canvas id="gameCanvas" width="480" height="640"></canvas>
+    </div>
+    
+    <!-- Painel de botões reposicionado - mais acima -->
+    <div class="control-panel" id="touchControls" style="display: none;">
+        <div class="dpad">
+            <div class="dpad-row">
+                <button class="ctrl-btn" id="btnUp">▲</button>
+            </div>
+            <div class="dpad-row">
+                <button class="ctrl-btn" id="btnLeft">◀</button>
+                <button class="ctrl-btn" id="btnDown">▼</button>
+                <button class="ctrl-btn" id="btnRight">▶</button>
+            </div>
+        </div>
+        <button class="ctrl-btn shoot-btn" id="btnShoot">🔫</button>
+    </div>
+</div>
+
+<!-- Áudios -->
+<audio id="bgMusic" loop preload="auto">
+    <source src="https://cdn.pixabay.com/audio/2022/03/15/audio_5f3b2f6c3c.mp3" type="audio/mpeg">
+</audio>
+<audio id="explosionSound" preload="auto">
+    <source src="https://cdn.pixabay.com/audio/2022/03/10/audio_c5c4f7a5f2.mp3" type="audio/mpeg">
+</audio>
+<audio id="shootSound" preload="auto">
+    <source src="https://cdn.pixabay.com/audio/2022/02/22/audio_bb3c9e5f2a.mp3" type="audio/mpeg">
+</audio>
+
+<script>
+    (function(){
+        // ======================= ELEMENTOS =======================
+        const canvas = document.getElementById("gameCanvas");
+        const ctx = canvas.getContext("2d");
+        const menuDiv = document.getElementById("menuOverlay");
+        const stopBtn = document.getElementById("stopGameBtn");
+        const startBtn = document.getElementById("startGameBtn");
+        const touchPanel = document.getElementById("touchControls");
+        
+        // Botões de movimento e tiro
+        const btnUp = document.getElementById("btnUp");
+        const btnDown = document.getElementById("btnDown");
+        const btnLeft = document.getElementById("btnLeft");
+        const btnRight = document.getElementById("btnRight");
+        const btnShoot = document.getElementById("btnShoot");
+        
+        // Áudios
+        const bgMusic = document.getElementById("bgMusic");
+        const explosionSnd = document.getElementById("explosionSound");
+        const shootSnd = document.getElementById("shootSound");
+        if(bgMusic) bgMusic.volume = 0.32;
+        if(explosionSnd) explosionSnd.volume = 0.6;
+        if(shootSnd) shootSnd.volume = 0.4;
+        
+        // Estado do jogo
+        let gameRunning = false;
+        let animationId = null;
+        let level = 1;
+        let frame = 0;
+        let score = 0;
+        let enemiesDestroyed = 0;
+        
+        // Flags para botões (movimento touch)
+        let moveLeft = false, moveRight = false, moveUp = false, moveDown = false;
+        
+        // Jogador
+        const plane = {
+            x: 220,
+            y: 550,
+            w: 38,
+            h: 38,
+            speed: 5.8
+        };
+        
+        let bullets = [];
+        let enemies = [];
+        let explosions = [];
+        
+        // Controle teclado
+        const keys = { ArrowLeft: false, ArrowRight: false, ArrowUp: false, ArrowDown: false, Space: false };
+        let shootCooldown = 0;
+        const SHOOT_DELAY_FRAMES = 8;
+        
+        // ======================= FUNÇÕES =======================
+        function shoot() {
+            if(!gameRunning) return;
+            bullets.push({
+                x: plane.x + plane.w/2 - 3,
+                y: plane.y - 5,
+                w: 6,
+                h: 14
+            });
+            if(shootSnd) {
+                shootSnd.currentTime = 0;
+                shootSnd.play().catch(e=>{});
+            }
+        }
+        
+        function createEnemy() {
+            let enemyW = 38;
+            let enemyH = 38;
+            enemies.push({
+                x: Math.random() * (canvas.width - enemyW),
+                y: -enemyH,
+                w: enemyW,
+                h: enemyH,
+                speedY: 1.6 + (level * 0.35)
+            });
+        }
+        
+        function createExplosion(x, y) {
+            explosions.push({
+                x: x, y: y, radius: 5, maxRadius: 30
+            });
+            if(explosionSnd) {
+                explosionSnd.currentTime = 0;
+                explosionSnd.play().catch(e=>{});
+            }
+        }
+        
+        function resetGame() {
+            bullets = [];
+            enemies = [];
+            explosions = [];
+            level = 1;
+            frame = 0;
+            score = 0;
+            enemiesDestroyed = 0;
+            shootCooldown = 0;
+            plane.x = canvas.width/2 - plane.w/2;
+            plane.y = canvas.height - 70;
+            plane.x = Math.min(Math.max(plane.x, 5), canvas.width - plane.w - 5);
+            plane.y = Math.min(Math.max(plane.y, 45), canvas.height - 55);
+            // Resetar flags movimento
+            moveLeft = moveRight = moveUp = moveDown = false;
+        }
+        
+        function rectCollide(r1, r2) {
+            return !(r2.x > r1.x + r1.w || r2.x + r2.w < r1.x || r2.y > r1.y + r1.h || r2.y + r2.h < r1.y);
+        }
+        
+        function gameOver() {
+            if(!gameRunning) return;
+            gameRunning = false;
+            if(animationId) cancelAnimationFrame(animationId);
+            animationId = null;
+            if(bgMusic) bgMusic.pause();
+            menuDiv.style.display = "flex";
+            stopBtn.style.display = "none";
+            touchPanel.style.display = "none";
+            const msgDiv = document.querySelector(".menu-card .subtitle");
+            if(msgDiv) {
+                msgDiv.innerHTML = `💥 GAME OVER 💥<br>⭐ PONTOS: ${score} | FASE: ${level} ⭐`;
+                setTimeout(() => {
+                    if(!gameRunning && msgDiv) msgDiv.innerHTML = "BOTÕES REPOSICIONADOS | TOUCH + TECLADO";
+                }, 2800);
+            }
+        }
+        
+        function updateGame() {
+            if(!gameRunning) return;
+            
+            // Movimento por teclado OU botões touch (flags)
+            let deltaX = 0, deltaY = 0;
+            if(keys.ArrowLeft || moveLeft) deltaX = -plane.speed;
+            if(keys.ArrowRight || moveRight) deltaX = plane.speed;
+            if(keys.ArrowUp || moveUp) deltaY = -plane.speed;
+            if(keys.ArrowDown || moveDown) deltaY = plane.speed;
+            
+            let newX = plane.x + deltaX;
+            let newY = plane.y + deltaY;
+            plane.x = Math.min(Math.max(newX, 5), canvas.width - plane.w - 5);
+            plane.y = Math.min(Math.max(newY, 45), canvas.height - 55);
+            
+            // Cooldown de tiro
+            if(shootCooldown > 0) shootCooldown--;
+            if((keys.Space || btnShootPressedState) && shootCooldown === 0) {
+                shoot();
+                shootCooldown = SHOOT_DELAY_FRAMES;
+            }
+            
+            // Movimento balas
+            for(let i=0; i<bullets.length; i++) {
+                bullets[i].y -= 8.5;
+                if(bullets[i].y + bullets[i].h < 0 || bullets[i].y > canvas.height) {
+                    bullets.splice(i,1);
+                    i--;
+                }
+            }
+            
+            // Movimento inimigos
+            for(let i=0; i<enemies.length; i++) {
+                enemies[i].y += enemies[i].speedY;
+                if(enemies[i].y > canvas.height + 100) {
+                    enemies.splice(i,1);
+                    i--;
+                }
+            }
+            
+            // Colisões balas x inimigos
+            for(let i=0; i<bullets.length; i++) {
+                const bullet = bullets[i];
+                let hit = false;
+                for(let j=0; j<enemies.length; j++) {
+                    const enemy = enemies[j];
+                    if(rectCollide(
+                        {x: bullet.x, y: bullet.y, w: bullet.w, h: bullet.h},
+                        {x: enemy.x, y: enemy.y, w: enemy.w, h: enemy.h}
+                    )) {
+                        createExplosion(enemy.x + enemy.w/2, enemy.y + enemy.h/2);
+                        enemies.splice(j,1);
+                        hit = true;
+                        score += 10;
+                        enemiesDestroyed++;
+                        break;
+                    }
+                }
+                if(hit) {
+                    bullets.splice(i,1);
+                    i--;
+                }
+            }
+            
+            // Colisão jogador com inimigos
+            for(let i=0; i<enemies.length; i++) {
+                const enemy = enemies[i];
+                if(rectCollide(
+                    {x: plane.x, y: plane.y, w: plane.w, h: plane.h},
+                    {x: enemy.x, y: enemy.y, w: enemy.w, h: enemy.h}
+                )) {
+                    createExplosion(plane.x + plane.w/2, plane.y + plane.h/2);
+                    gameOver();
+                    return;
+                }
+            }
+            
+            // Atualiza explosões
+            for(let i=0; i<explosions.length; i++) {
+                explosions[i].radius += 2.2;
+                if(explosions[i].radius >= explosions[i].maxRadius) {
+                    explosions.splice(i,1);
+                    i--;
+                }
+            }
+            
+            // Spawn de inimigos (dinâmico)
+            let spawnRate = Math.max(38, 80 - Math.floor(level * 2.2));
+            if(frame % spawnRate === 0 && enemies.length < 14) {
+                createEnemy();
+            }
+            
+            // Aumento de level por tempo e abates
+            if(frame % 480 === 0 && frame !== 0) level++;
+            if(enemiesDestroyed > 0 && enemiesDestroyed % 7 === 0 && frame % 20 === 0) {
+                let newLevel = 1 + Math.floor(enemiesDestroyed / 7);
+                if(newLevel > level && newLevel <= 20) level = newLevel;
+            }
+            if(level > 18) level = 18;
+            
+            frame++;
+        }
+        
+        // ======================= DESENHO PROFISSIONAL =======================
+        function draw() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            // fundo com estrelas
+            ctx.fillStyle = "#020a14";
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            for(let i=0; i<120; i++) {
+                ctx.fillStyle = `rgba(255,240,200,${0.2+Math.sin(Date.now()*0.002+i)*0.1})`;
+                ctx.fillRect( (i*173)%canvas.width, (i*97+frame)%canvas.height, 1.5, 1.5);
+            }
+            
+            // Avião (Sprite refinado)
+            ctx.shadowBlur = 6;
+            ctx.shadowColor = "#0ff";
+            ctx.fillStyle = "#2ccfff";
+            ctx.beginPath();
+            ctx.roundRect(plane.x, plane.y, plane.w, plane.h, 8);
+            ctx.fill();
+            ctx.fillStyle = "#b8ffff";
+            ctx.beginPath();
+            ctx.arc(plane.x+plane.w-12, plane.y+plane.h/2, 7, 0, Math.PI*2);
+            ctx.fill();
+            ctx.fillStyle = "#143c4a";
+            ctx.beginPath();
+            ctx.arc(plane.x+plane.w-10, plane.y+plane.h/2-1, 3.5, 0, Math.PI*2);
+            ctx.fill();
+            ctx.fillStyle = "#16aacc";
+            ctx.fillRect(plane.x-7, plane.y+12, 7, 14);
+            ctx.fillRect(plane.x+plane.w, plane.y+12, 7, 14);
+            ctx.fillStyle = "#ffaa55";
+            ctx.beginPath();
+            ctx.moveTo(plane.x+plane.w-5, plane.y+plane.h-8);
+            ctx.lineTo(plane.x+plane.w+7, plane.y+plane.h/2);
+            ctx.lineTo(plane.x+plane.w-5, plane.y+8);
+            ctx.fill();
+            
+            // Balas
+            for(let b of bullets) {
+                ctx.fillStyle = "#ff4466";
+                ctx.fillRect(b.x, b.y, b.w, b.h);
+                ctx.fillStyle = "#ffaa88";
+                ctx.fillRect(b.x+1, b.y+2, b.w-2, b.h-4);
+            }
+            
+            // Inimigos
+            for(let e of enemies) {
+                ctx.fillStyle = "#6eff7a";
+                ctx.beginPath();
+                ctx.roundRect(e.x, e.y, e.w, e.h, 10);
+                ctx.fill();
+                ctx.fillStyle = "#2a8230";
+                ctx.beginPath();
+                ctx.ellipse(e.x+e.w/2, e.y+e.h/2-3, 7, 5, 0, 0, Math.PI*2);
+                ctx.fill();
+                ctx.fillStyle = "white";
+                ctx.beginPath();
+                ctx.arc(e.x+e.w-10, e.y+e.h/2, 3.5, 0, Math.PI*2);
+                ctx.fill();
+                ctx.fillStyle = "#111";
+                ctx.beginPath();
+                ctx.arc(e.x+e.w-11, e.y+e.h/2-1, 2, 0, Math.PI*2);
+                ctx.fill();
+            }
+            
+            // Explosões
+            for(let ex of explosions) {
+                let grad = ctx.createRadialGradient(ex.x, ex.y, ex.radius*0.2, ex.x, ex.y, ex.radius);
+                grad.addColorStop(0, "#ffaa44");
+                grad.addColorStop(0.7, "#ff4400");
+                grad.addColorStop(1, "#991100");
+                ctx.fillStyle = grad;
+                ctx.beginPath();
+                ctx.arc(ex.x, ex.y, ex.radius, 0, Math.PI*2);
+                ctx.fill();
+            }
+            
+            ctx.shadowBlur = 0;
+            ctx.font = "bold 20px 'Segoe UI'";
+            ctx.fillStyle = "#eef9ff";
+            ctx.fillText(`🏆 ${Math.floor(score)}`, 15, 45);
+            ctx.font = "bold 18px monospace";
+            ctx.fillStyle = "#4efcff";
+            ctx.fillText(`FASE ${level}`, canvas.width-95, 45);
+            ctx.fillStyle = "#ffbf77";
+            ctx.font = "13px monospace";
+            ctx.fillText(`🔫 BOTÕES NA TELA`, 15, 82);
+            
+            // Barra de fase
+            ctx.fillStyle = "#226688";
+            ctx.fillRect(15, 96, 130, 8);
+            ctx.fillStyle = "#0ff";
+            let percent = Math.min(1, level / 16);
+            ctx.fillRect(15, 96, 130 * percent, 8);
+            
+            ctx.strokeStyle = "rgba(0,200,255,0.45)";
+            ctx.lineWidth = 1.5;
+            ctx.strokeRect(6, 38, canvas.width-12, canvas.height-70);
+        }
+        
+        if (!CanvasRenderingContext2D.prototype.roundRect) {
+            CanvasRenderingContext2D.prototype.roundRect = function(x, y, w, h, r) {
+                if (w < 2 * r) r = w / 2;
+                if (h < 2 * r) r = h / 2;
+                this.moveTo(x+r, y);
+                this.lineTo(x+w-r, y);
+                this.quadraticCurveTo(x+w, y, x+w, y+r);
+                this.lineTo(x+w, y+h-r);
+                this.quadraticCurveTo(x+w, y+h, x+w-r, y+h);
+                this.lineTo(x+r, y+h);
+                this.quadraticCurveTo(x, y+h, x, y+h-r);
+                this.lineTo(x, y+r);
+                this.quadraticCurveTo(x, y, x+r, y);
+                return this;
+            };
+        }
+        
+        function gameLoop() {
+            if(!gameRunning) return;
+            updateGame();
+            draw();
+            animationId = requestAnimationFrame(gameLoop);
+        }
+        
+        // Controle dos botões touch
+        let btnShootPressedState = false;
+        
+        function setupTouchButtons() {
+            // Movimento botões com preventDefault
+            const addBtnControl = (btn, setTrue, setFalse) => {
+                btn.addEventListener("mousedown", (e) => { e.preventDefault(); setTrue(true); });
+                btn.addEventListener("mouseup", () => setTrue(false));
+                btn.addEventListener("mouseleave", () => setTrue(false));
+                btn.addEventListener("touchstart", (e) => { e.preventDefault(); setTrue(true); });
+                btn.addEventListener("touchend", () => setTrue(false));
+                btn.addEventListener("touchcancel", () => setTrue(false));
+            };
+            
+            addBtnControl(btnUp, (val) => moveUp = val, null);
+            addBtnControl(btnDown, (val) => moveDown = val, null);
+            addBtnControl(btnLeft, (val) => moveLeft = val, null);
+            addBtnControl(btnRight, (val) => moveRight = val, null);
+            
+            // Botão de tiro
+            const shootStart = (e) => { e.preventDefault(); btnShootPressedState = true; };
+            const shootEnd = (e) => { e.preventDefault(); btnShootPressedState = false; };
+            btnShoot.addEventListener("mousedown", shootStart);
+            btnShoot.addEventListener("mouseup", shootEnd);
+            btnShoot.addEventListener("mouseleave", shootEnd);
+            btnShoot.addEventListener("touchstart", shootStart);
+            btnShoot.addEventListener("touchend", shootEnd);
+            btnShoot.addEventListener("touchcancel", shootEnd);
+        }
+        
+        // Teclado
+        function handleKeyDown(e) {
+            if(e.key === " " || e.key === "Space") {
+                e.preventDefault();
+                if(gameRunning) keys.Space = true;
+                return;
+            }
+            if(["ArrowLeft","ArrowRight","ArrowUp","ArrowDown"].includes(e.key)) {
+                e.preventDefault();
+                if(gameRunning) keys[e.key] = true;
+            }
+        }
+        function handleKeyUp(e) {
+            if(e.key === " " || e.key === "Space") {
+                e.preventDefault();
+                keys.Space = false;
+                return;
+            }
+            if(["ArrowLeft","ArrowRight","ArrowUp","ArrowDown"].includes(e.key)) {
+                e.preventDefault();
+                keys[e.key] = false;
+            }
+        }
+        
+        function startGame() {
+            if(gameRunning) return;
+            menuDiv.style.display = "none";
+            stopBtn.style.display = "flex";
+            touchPanel.style.display = "flex";  // botões aparecem
+            resetGame();
+            gameRunning = true;
+            frame = 0;
+            if(bgMusic) {
+                bgMusic.currentTime = 0;
+                bgMusic.play().catch(e=>console.log("áudio precisa interação"));
+            }
+            if(animationId) cancelAnimationFrame(animationId);
+            animationId = requestAnimationFrame(gameLoop);
+        }
+        
+        function stopGame() {
+            if(!gameRunning && menuDiv.style.display !== "flex") return;
+            gameRunning = false;
+            if(animationId) cancelAnimationFrame(animationId);
+            animationId = null;
+            if(bgMusic) bgMusic.pause();
+            menuDiv.style.display = "flex";
+            stopBtn.style.display = "none";
+            touchPanel.style.display = "none";
+            const sub = document.querySelector(".menu-card .subtitle");
+            if(sub) sub.innerHTML = "BOTÕES REPOSICIONADOS | TOUCH + TECLADO";
+            moveLeft = moveRight = moveUp = moveDown = false;
+            btnShootPressedState = false;
+        }
+        
+        window.addEventListener("keydown", handleKeyDown);
+        window.addEventListener("keyup", handleKeyUp);
+        startBtn.addEventListener("click", startGame);
+        stopBtn.addEventListener("click", stopGame);
+        setupTouchButtons();
+        
+        // toque no canvas para atirar também
+        canvas.addEventListener("touchstart", (e) => {
+            e.preventDefault();
+            if(gameRunning && shootCooldown === 0) {
+                shoot();
+                shootCooldown = SHOOT_DELAY_FRAMES;
+            }
+        });
+        canvas.addEventListener("mousedown", (e) => {
+            if(gameRunning && shootCooldown === 0) {
+                shoot();
+                shootCooldown = SHOOT_DELAY_FRAMES;
+            }
+        });
+        
+        document.body.addEventListener("touchmove", (e) => { if(gameRunning) e.preventDefault(); }, { passive: false });
+        console.log("Aviator Sprite - Botões reposicionados mais acima sem cortes!");
+    })();
+</script>
+</body>
+</html>
+```
